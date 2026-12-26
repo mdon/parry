@@ -458,3 +458,50 @@ mod parallel_matches_sequential {
         );
     }
 }
+
+#[test]
+fn from_iter_one_leaf_keeps_its_id() {
+    // `from_iter` builds trees of one or two leaves by hand; it used to map them to the leaf
+    // ids 0 and 1 instead of the ids it was given (#454). A single leaf with id 3 then
+    // panicked at construction ("key not present").
+    let bvh = Bvh::from_iter(BvhBuildStrategy::Ploc, [(3usize, make_test_aabb(0))]);
+    assert_eq!(bvh.leaf_count(), 1);
+    assert_eq!(bvh.leaf_node(3).and_then(|n| n.leaf_data()), Some(3));
+    assert!(bvh.leaf_node(0).is_none());
+    bvh.assert_well_formed();
+}
+
+#[test]
+fn from_iter_two_leaves_keep_their_ids_in_any_order() {
+    // Two leaves given as ids (1, 0) used to get each other's mapping, so `remove(0)` took
+    // the partial-root path with the wrong child and panicked ("key not present") (#454).
+    for strategy in [BvhBuildStrategy::Ploc, BvhBuildStrategy::Binned] {
+        for (a, b) in [(0usize, 1usize), (1, 0), (5, 2), (7, 9)] {
+            for removed in [a, b] {
+                let kept = if removed == a { b } else { a };
+                let mut bvh =
+                    Bvh::from_iter(strategy, [(a, make_test_aabb(0)), (b, make_test_aabb(4))]);
+                assert_eq!(bvh.leaf_count(), 2);
+                for id in [a, b] {
+                    assert_eq!(
+                        bvh.leaf_node(id as u32).and_then(|n| n.leaf_data()),
+                        Some(id as u32)
+                    );
+                }
+                bvh.assert_well_formed();
+
+                bvh.remove(removed as u32);
+                assert_eq!(bvh.leaf_count(), 1);
+                assert!(bvh.leaf_node(removed as u32).is_none());
+                assert_eq!(
+                    bvh.leaf_node(kept as u32).and_then(|n| n.leaf_data()),
+                    Some(kept as u32)
+                );
+                bvh.assert_well_formed();
+
+                bvh.remove(kept as u32);
+                assert!(bvh.is_empty());
+            }
+        }
+    }
+}

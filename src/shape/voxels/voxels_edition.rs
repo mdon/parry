@@ -317,3 +317,62 @@ fn grid_aabb_contains_point(mins: &IVector, maxs: &IVector, point: &IVector) -> 
 
     true
 }
+
+#[cfg(all(test, feature = "dim3"))]
+mod test {
+    use crate::math::{IVector, Vector};
+    use crate::shape::Voxels;
+    use alloc::vec::Vec;
+
+    /// Clears every voxel of many random shapes, in random order. Emptying a chunk removes it
+    /// from the chunk BVH; for shapes of one or two chunks that used to panic in `Bvh::remove`
+    /// ("key not present") whenever the BVH had been built with the chunk ids out of order
+    /// (#454).
+    #[test]
+    fn clearing_every_voxel_in_random_order_does_not_panic() {
+        // A small LCG, so the test needs no dependency and runs the same everywhere.
+        let mut state = 1u64;
+        let mut below = |n: u64| {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (state >> 33) % n
+        };
+
+        for _ in 0..500 {
+            let dims = [1 + below(20), 1 + below(12), 1 + below(20)];
+            let mut keys = Vec::new();
+            for x in 0..dims[0] {
+                for y in 0..dims[1] {
+                    for z in 0..dims[2] {
+                        if below(10) < 6 {
+                            keys.push(IVector::new(x as i32, y as i32, z as i32));
+                        }
+                    }
+                }
+            }
+            if keys.is_empty() {
+                continue;
+            }
+
+            let mut voxels = Voxels::new(Vector::splat(0.25), &keys);
+            for i in (1..keys.len()).rev() {
+                let j = below(i as u64 + 1) as usize;
+                keys.swap(i, j);
+            }
+            for key in &keys {
+                let _ = voxels.set_voxel(*key, false);
+            }
+            assert_eq!(voxels.voxels().filter(|v| !v.state.is_empty()).count(), 0);
+
+            // The emptied shape can be filled again.
+            for key in &keys {
+                let _ = voxels.set_voxel(*key, true);
+            }
+            assert_eq!(
+                voxels.voxels().filter(|v| !v.state.is_empty()).count(),
+                keys.len()
+            );
+        }
+    }
+}

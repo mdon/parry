@@ -1939,7 +1939,9 @@ impl Bvh {
                     right: BvhNode::zeros(),
                 });
                 result.parents.push(BvhNodeIndex::default());
-                result.leaf_node_indices[0] = BvhNodeIndex::left(0);
+                // The leaf keeps the id it was given, which need not be 0.
+                let leaf = workspace.rebuild_leaves[0].children as usize;
+                result.leaf_node_indices[leaf] = BvhNodeIndex::left(0);
             }
             2 => {
                 result.nodes.push(BvhNodeWide {
@@ -1947,8 +1949,11 @@ impl Bvh {
                     right: workspace.rebuild_leaves[1],
                 });
                 result.parents.push(BvhNodeIndex::default());
-                result.leaf_node_indices[0] = BvhNodeIndex::left(0);
-                result.leaf_node_indices[1] = BvhNodeIndex::right(0);
+                // The leaves keep the ids they were given, in any order (not 0 and 1).
+                let left = workspace.rebuild_leaves[0].children as usize;
+                let right = workspace.rebuild_leaves[1].children as usize;
+                result.leaf_node_indices[left] = BvhNodeIndex::left(0);
+                result.leaf_node_indices[right] = BvhNodeIndex::right(0);
             }
             _ => {
                 result.nodes.reserve(capacity);
