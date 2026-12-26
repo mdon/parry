@@ -23,8 +23,10 @@ impl Bvh {
 
         let target_root_node_count = num_leaves_sqrt.ceil();
         let target_subtree_leaf_count = (num_leaves_sqrt * 4.0).ceil();
-        let root_refinement_cost = target_root_node_count * target_root_node_count.log2()
-            / (target_subtree_leaf_count * target_subtree_leaf_count.log2());
+        let root_refinement_cost = target_root_node_count
+            * <Real as simba::scalar::ComplexField>::log2(target_root_node_count)
+            / (target_subtree_leaf_count
+                * <Real as simba::scalar::ComplexField>::log2(target_subtree_leaf_count));
         let mut target_optimized_subtree_count =
             (num_optimized_leaves as Real / target_subtree_leaf_count - root_refinement_cost)
                 .round()

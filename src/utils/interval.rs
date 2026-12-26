@@ -495,6 +495,10 @@ where
 #[cfg(test)]
 mod test {
     use super::{Interval, IntervalFunction};
+    // The reference values go through simba like `Interval::sin`/`cos` do: an inherent
+    // `f32::sin` would call the platform's libm, which differs from libm under
+    // `enhanced-determinism`.
+    use simba::scalar::ComplexField;
 
     #[test]
     fn roots_sin() {
@@ -502,7 +506,7 @@ mod test {
 
         impl IntervalFunction<f32> for Sin {
             fn eval(&self, t: f32) -> f32 {
-                t.sin()
+                ComplexField::sin(t)
             }
 
             fn eval_interval(&self, t: Interval<f32>) -> Interval<f32> {
@@ -534,26 +538,26 @@ mod test {
             // Test sinus.
             assert_eq!(
                 Interval(a + *shift, b + *shift).sin(),
-                Interval((a + *shift).sin(), 1.0)
+                Interval(ComplexField::sin(a + *shift), 1.0)
             );
             assert_eq!(
                 Interval(a + *shift, c + *shift).sin(),
-                Interval((c + *shift).sin(), 1.0)
+                Interval(ComplexField::sin(c + *shift), 1.0)
             );
             assert_eq!(Interval(a + *shift, d + *shift).sin(), Interval(-1.0, 1.0));
 
             // Test cosinus.
             assert_eq!(
                 Interval(a + *shift, b + *shift).cos(),
-                Interval((b + *shift).cos(), (a + *shift).cos())
+                Interval(ComplexField::cos(b + *shift), ComplexField::cos(a + *shift))
             );
             assert_eq!(
                 Interval(a + *shift, c + *shift).cos(),
-                Interval(-1.0, (a + *shift).cos())
+                Interval(-1.0, ComplexField::cos(a + *shift))
             );
             assert_eq!(
                 Interval(a + *shift, d + *shift).cos(),
-                Interval(-1.0, (a + *shift).cos())
+                Interval(-1.0, ComplexField::cos(a + *shift))
             );
         }
     }

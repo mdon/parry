@@ -557,7 +557,7 @@ fn smallest_angle(points: &[Vector3]) -> Real {
         }
     }
 
-    worst_cos.acos()
+    <Real as simba::scalar::ComplexField>::acos(worst_cos)
 }
 
 fn planar_gram_schmidt(v1: Vector3, v2: Vector3) -> (Vector3, Vector3) {

@@ -57,7 +57,9 @@ impl VectorExt for Vector {
         let len_self = self.length();
         let len_other = other.length();
         if len_self > 0.0 && len_other > 0.0 {
-            (dot / (len_self * len_other)).clamp(-1.0, 1.0).acos()
+            <Real as simba::scalar::ComplexField>::acos(
+                (dot / (len_self * len_other)).clamp(-1.0, 1.0),
+            )
         } else {
             0.0
         }
@@ -150,5 +152,23 @@ impl IVectorExt for IVector {
         {
             self[i] = val;
         }
+    }
+}
+
+#[cfg(all(
+    test,
+    feature = "enhanced-determinism",
+    feature = "dim3",
+    feature = "f32"
+))]
+mod tests {
+    use super::*;
+
+    /// `angle` must give libm's bits under `enhanced-determinism` (Apple's `acosf` gives
+    /// `0x3fa066ab` here). Test from dimforge/parry#468.
+    #[test]
+    fn angle_is_bit_exact_with_enhanced_determinism() {
+        let angle = Vector::new(1.0, 0.0, 0.0).angle(Vector::new(1.0, 3.0, 0.5));
+        assert_eq!(angle.to_bits(), 0x3fa066aa);
     }
 }

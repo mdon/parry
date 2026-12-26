@@ -7,7 +7,7 @@ use crate::utils::hashmap::{Entry, HashMap};
 use crate::utils::{self, SortedPair};
 #[cfg(feature = "alloc")]
 use alloc::vec::Vec;
-use core::f64; // for .abs(), .sqrt(), and .sin_cos()
+use core::f64; // for .abs() and .sqrt()
 
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(
@@ -870,7 +870,7 @@ impl ConvexPolyhedron {
     }
 
     fn support_feature_id_toward_eps(&self, local_dir: Vector, eps: Real) -> FeatureId {
-        let (seps, ceps) = eps.sin_cos();
+        let (seps, ceps) = <Real as simba::scalar::ComplexField>::sin_cos(eps);
         let support_pt_id = utils::point_cloud_support_point_id(local_dir, &self.points);
         let vertex = &self.vertices[support_pt_id];
 
